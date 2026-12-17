@@ -37,7 +37,7 @@
 - Name: SlotScout — price any bounty before you build
 - Live demo: https://sungkono12.github.io/merry-shipmas-slotscout/
 - Repo: https://github.com/Sungkono12/merry-shipmas-slotscout
-- 1-line example prompt: `Price this bounty: $100 pool, 50 winners, 400 entries, free, 3 hours`
+- 1-line example prompt: `Price this bounty: $2,000 pool, 50 winners, 400 entries, free, 3 hours`
 - Pitch: Headline pools lie; slot math doesn't. SlotScout prices any bounty
   in one message — entries per paid slot, naive EV, deposit/fee traps — and
   returns BUILD / EDGE / SKIP. Born from a real pipeline that dodged a
@@ -63,3 +63,23 @@
 - Users 20%: no verified outside users yet; peer testers don't count.
 - Fetch main is only 2 cash spots; EV rests on niche fit + global awards.
 - Agent uptime/indexing is the main technical risk until handle verified.
+
+## Agent status (2026-12-14, no-browser route)
+- SlotScout running locally (uagents, mailbox mode), seed at
+  ~/.slotscout/seed (mode 600, never commit), log ~/.slotscout/agent.log.
+- Agent address: agent1qdptyq6cu049emkhk05gcculrzglja7zn4tgy3rqqyrz5mwdqwd525zksd5
+- Almanac API registration successful; search record active, type mailbox,
+  AgentChatProtocol manifest published. Almanac contract registration
+  skipped (needs FET funds — no capital).
+- Mailbox NOT claimed: mailbox submit returns 404 target not found until
+  claimed via Agentverse inspector with an Agentverse account token.
+  ASI:One handle/discovery name therefore not yet live.
+- Sandbox fix in agent.py: aiohttp trust_env monkeypatch for egress proxy.
+
+## Ship v4 (2026-12-17, peer-feedback driven)
+- Gate: Given 2/2, Received 2/2.
+- Feedback applied (@mr-rojin7): verdict BUILD contradicted naive EV
+  $0.25 over 3 hours. v4 caps verdict at SKIP below $0.50 EV/hour and
+  shows EV per build hour on the card, in agent engine and live demo.
+- Regression test added; 8/8 tests pass. Example prompt repriced to a
+  genuine BUILD case.

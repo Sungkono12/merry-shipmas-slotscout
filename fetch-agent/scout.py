@@ -71,13 +71,18 @@ def evaluate(p):
             flags.append(f"{eps:,.0f} entries per paid slot — lottery")
     if slots is not None:
         score += 10 if slots >= 20 else 4 if slots >= 5 else -4
-    if naive_ev is not None and hours:
-        rate = naive_ev / hours
+    rate = naive_ev / hours if naive_ev is not None and hours else None
+    if rate is not None:
         if rate >= 5:
             score += 12
+        elif rate >= 2:
+            score += 6
         elif rate < 0.5:
-            score -= 12
-            flags.append(f"naive EV ${naive_ev:,.2f} for {hours:g}h of build")
+            # v4 peer feedback: verdict must follow EV/hour. A low slot
+            # count cannot rescue a build that pays cents per hour.
+            score = min(score - 12, 44)
+            flags.append(
+                f"naive EV ${naive_ev:,.2f} for {hours:g}h = ${rate:,.2f}/hour, below the $0.50/hour floor")
     known = sum(k in p for k in ("pool", "slots", "entries", "fee", "hours"))
     confidence = "high" if known >= 4 else "medium" if known >= 3 else "low"
     score = max(0.0, min(100.0, score))
@@ -87,6 +92,7 @@ def evaluate(p):
             "entries_per_slot": round(eps, 1) if eps else None,
             "avg_prize": round(avg_prize, 2) if avg_prize else None,
             "naive_ev": round(naive_ev, 2) if naive_ev else None,
+            "ev_per_hour": round(rate, 2) if rate is not None else None,
             "flags": flags, "parsed": p}
 
 
@@ -99,13 +105,15 @@ def card(text):
         lines.append(f"• Average prize per slot: ${r['avg_prize']:,}")
     if r["naive_ev"] is not None:
         lines.append(f"• Naive EV per entry (pool ÷ entries): ${r['naive_ev']:,}")
+    if r.get("ev_per_hour") is not None:
+        lines.append(f"• Naive EV per build hour: ${r['ev_per_hour']:,}/hour")
     for f in r["flags"]:
         lines.append(f"• ⚠ {f}")
     lines.append("Slot math beats headline pools: many small slots, few entries, zero fee.")
-    lines.append('Try: "$100 pool, 50 winners, 400 entries, free, 3 hours"')
+    lines.append('Try: "$2,000 pool, 50 winners, 400 entries, free, 3 hours"')
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
     import sys
-    print(card(" ".join(sys.argv[1:]) or "$100 pool, 50 winners, 400 entries, free, 3 hours"))
+    print(card(" ".join(sys.argv[1:]) or "$2,000 pool, 50 winners, 400 entries, free, 3 hours"))

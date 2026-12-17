@@ -18,7 +18,7 @@ Headline pools lie. Slot math doesn't: entries per paid slot, naive EV, fee and 
 
 <div class="card">
 <label for="q">Describe the opportunity</label>
-<input id="q" value="$100 pool, 50 winners, 400 entries, free, 3 hours">
+<input id="q" value="$2,000 pool, 50 winners, 400 entries, free, 3 hours">
 <button onclick="run()">Price it</button>
 <div>
 <button class="chip" onclick="ex(this)">$100 pool, 50 winners, 12,349 entries, free, 4 hours</button>
@@ -31,7 +31,7 @@ Headline pools lie. Slot math doesn't: entries per paid slot, naive EV, fee and 
 <div class="card"><h2>How a judge hires it (30 seconds)</h2>
 <ol>
 <li>Open the ASI:One handle link in the submission (or try the same engine above — no login).</li>
-<li>Send one line: <i>“Price this bounty: $100 pool, 50 winners, 400 entries, free, 3 hours”</i></li>
+<li>Send one line: <i>“Price this bounty: $2,000 pool, 50 winners, 400 entries, free, 3 hours”</i></li>
 <li>Get an instant acknowledgement + a verdict card: BUILD / ONLY IF YOU HAVE AN EDGE / SKIP, with entries-per-slot and naive EV.</li>
 </ol>
 <p><small>Deterministic tool execution, no LLM, no payments, no signup. Same engine in <code>fetch-agent/scout.py</code>, tested offline.</small></p></div>
@@ -41,6 +41,7 @@ Headline pools lie. Slot math doesn't: entries per paid slot, naive EV, fee and 
 <li><b>v1</b> — EV engine: parser + entries-per-slot scoring + deposit/fee traps, 7 unit tests.</li>
 <li><b>v2</b> — this live demo with real examples from our own December entries (the 12,349-entry lottery is real).</li>
 <li><b>v3</b> — ASI:One chat-protocol agent with instant ack + 15s SLA guard.</li>
+<li><b>v4</b> — peer feedback fix: verdict now follows EV per build hour. Below $0.50/hour it cannot say BUILD, and the card shows EV/hour explicitly.</li>
 </ul>
 <p><small>Learned: a 50-slot bounty with 12k entries is worse than a 2-slot niche with 300. We rank every opportunity this way now.</small></p></div>
 </main>
@@ -61,13 +62,14 @@ if(p.fee){score-=Math.min(30,p.fee*20);flags.push('⚠ entry fee $'+p.fee+' eats
 if(eps!==null){score+=eps<=20?30:eps<=60?18:eps<=150?5:eps<=400?-15:-30;
 if(eps>400)flags.push('⚠ '+Math.round(eps).toLocaleString()+' entries per paid slot — lottery')}
 if(p.slots)score+=p.slots>=20?10:p.slots>=5?4:-4;
-if(ev&&p.hours){const r=ev/p.hours;if(r>=5)score+=12;else if(r<0.5){score-=12;flags.push('⚠ naive EV $'+ev.toFixed(2)+' for '+p.hours+'h')}}
+let rate=null;if(ev&&p.hours){rate=ev/p.hours;if(rate>=5)score+=12;else if(rate>=2)score+=6;else if(rate<0.5){score=Math.min(score-12,44);flags.push('⚠ naive EV $'+ev.toFixed(2)+' for '+p.hours+'h = $'+rate.toFixed(2)+'/hour, below the $0.50/hour floor')}}
 score=Math.max(0,Math.min(100,Math.round(score)));
 const v=score>=65?'BUILD':score>=45?'ONLY IF YOU HAVE AN EDGE':'SKIP';
 let s='🎄 Verdict: '+v+'  ('+score+'/100)\n';
 if(eps)s+='• Entries per paid slot: '+eps.toFixed(1)+'\n';
 if(p.pool&&p.slots)s+='• Average prize per slot: $'+(p.pool/p.slots).toLocaleString()+'\n';
 if(ev)s+='• Naive EV per entry: $'+ev.toFixed(2)+'\n';
+if(rate!==null)s+='• Naive EV per build hour: $'+rate.toFixed(2)+'/hour\n';
 s+=flags.join('\n');
 document.getElementById('out').textContent=s}
 function ex(b){document.getElementById('q').value=b.textContent;run()}
